@@ -17,3 +17,5 @@ test('Zagreb midnight includes daylight saving transitions',()=>{assert.equal(za
 test('iOS schedule is capped and prioritizes the next notices',()=>{
  const questTimers=Object.fromEntries(Array.from({length:80},(_,i)=>['g-'+i,{endAt:now+(i+2)*60000}]));const p=planNotices({introComplete:true,questTimers},now);assert.equal(p.length,60);assert.equal(p[0].key,'timer:g-0');assert.equal(p.at(-1).key,'timer:g-59');
 });
+test('Settings notification switch immediately suppresses timers',()=>{assert.deepEqual(planNotices({...base,settings:{notifications:false}},now),[]);assert.equal(planNotices({...base,settings:{notifications:true}},now).length,1);});
+test('paused system does not schedule reminders on paused day',()=>{assert.deepEqual(planNotices({...base,systemPausedDay:zagrebDay(now)},now),[]);});

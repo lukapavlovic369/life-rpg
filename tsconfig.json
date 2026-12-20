@@ -40,6 +40,8 @@
     "node_modules",
     ".native-build",
     "native-web",
-    "ios"
+    "ios",
+    "supabase",
+    "android"
   ]
 }

@@ -1,0 +1,78 @@
+{
+  "contact": "beyondagency02@gmail.com",
+  "privacy": {
+    "title": "Privacy Policy",
+    "sections": [
+      {
+        "heading": "About this policy",
+        "text": "Beyond Leveling is a personal progress and quest-tracking application. For questions about privacy, contact beyondagency02@gmail.com. This notice describes the current app features."
+      },
+      {
+        "heading": "Account and progress",
+        "text": "When you register, we process your username and authentication information through Supabase Auth. Your level, experience points, quest history, custom tasks, settings and related statistics may be saved on your device and synced to your account. Do not enter sensitive personal information in custom task names or feedback."
+      },
+      {
+        "heading": "Activity and device permissions",
+        "text": "On iOS, if you choose to connect Apple Health, the app reads walking and running distance for the cardio quest. On other supported devices, location access may be used for outdoor activity tracking while the app is running. The app uses distance and activity progress to update quests. The current app does not upload a GPS route to the leaderboard. You may deny or revoke these permissions in device settings and use other available app features. Notification and vibration preferences can also be changed in Settings."
+      },
+      {
+        "heading": "How information is used and shared",
+        "text": "We use account and activity information to operate the app, save and synchronize your progress, calculate quest results, troubleshoot issues and respond to support requests. Leaderboards may show player display names, levels and XP to other players. Supabase provides authentication and database hosting; the web application is hosted through Vercel. Support messages are accessible to the app operator. If you send an email, your email provider and the recipient's email service also process the message."
+      },
+      {
+        "heading": "Retention and account deletion",
+        "text": "Your account data is retained while needed to provide your account and its features. You can request account deletion through Settings > Delete Account. Successful deletion removes the account and its associated profile and in-app feedback from the active database; backups and any records required by law may have separate retention periods. Local app data on the device is cleared on successful deletion. For privacy requests or questions, contact beyondagency02@gmail.com."
+      },
+      {
+        "heading": "Security and changes",
+        "text": "We use authenticated access and database access controls. Please protect your login details. No online service can guarantee absolute security. This policy may be updated when app features or data practices change."
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "sections": [
+      {
+        "heading": "Using Beyond Leveling",
+        "text": "Beyond Leveling provides personal goal, habit and activity tracking with game-like progression. You are responsible for your account and for choosing activities appropriate to your circumstances. Do not share your password."
+      },
+      {
+        "heading": "Health and safety",
+        "text": "The app is not a medical service. Quest scores, streaks and rewards are motivational features, not measures of health or a requirement to train when injured, unwell or unable to do so. You may skip or pause activities; stop if you experience concerning symptoms and seek appropriate advice. Do not use the app in a way that endangers you or others."
+      },
+      {
+        "heading": "Fair use",
+        "text": "Do not interfere with the service, access someone else's account, submit abusive content, or intentionally manipulate account or leaderboard data. Use the service in accordance with applicable law."
+      },
+      {
+        "heading": "Availability and changes",
+        "text": "Features may change as the app is developed. Some features rely on device capabilities, permissions or an internet connection. If you experience an issue, report it in Settings or contact support."
+      },
+      {
+        "heading": "Purchases and account closure",
+        "text": "If the application is purchased through an app store, the applicable store's purchase and refund process applies, together with your rights under applicable law. You may close your account using the deletion option in Settings. Deleting your app account does not independently cancel any store-managed purchase or subscription."
+      },
+      {
+        "heading": "Contact",
+        "text": "For support or questions regarding these terms, contact beyondagency02@gmail.com."
+      }
+    ]
+  },
+  "delete-account": {
+    "title": "Delete your account",
+    "sections": [
+      {
+        "heading": "Delete inside Beyond Leveling",
+        "text": "Sign in, open System Portal > Settings > Delete Account, enter your current password, type DELETE, and confirm the permanent deletion. Your app account and associated progress will be deleted from the active database when the request succeeds."
+      },
+      {
+        "heading": "Cannot access your account?",
+        "text": "Email beyondagency02@gmail.com with the subject Account deletion request and your account username. Do not send your password. We will verify that the request comes from the account owner before processing it."
+      },
+      {
+        "heading": "What is removed",
+        "text": "Your profile, level, experience, quest history, settings and associated in-app feedback are deleted. Backups and legally required records may follow separate retention periods. Store-managed purchases are handled by the relevant store."
+      }
+    ]
+  }
+}
