@@ -11,7 +11,7 @@ test('completed gym and already notified timers are not scheduled',()=>{assert.d
 test('expired and already due alerts are not replayed on resume',()=>{assert.deepEqual(planNotices(base,now+7200001),[])});
 test('tutorial suppresses native notifications',()=>{assert.deepEqual(planNotices({...base,introComplete:false},now),[])});
 test('penalty readiness uses its stored timestamp and supports cancellation',()=>{
- const q={id:'penalty-test',name:'Extreme Training',readyAt:now+86340000};const s={introComplete:true,penaltyQuests:[q]};assert.equal(planNotices(s,now)[0].at,q.readyAt);assert.equal(planNotices(s,now)[0].page,'habits');assert.deepEqual(planNotices({...s,penaltyQuests:[{...q,done:true}]},now),[]);
+ const q={id:'penalty-test',name:'Bathroom Duty',readyAt:now+86340000};const s={introComplete:true,penaltyQuests:[q]};assert.equal(planNotices(s,now)[0].at,q.readyAt);assert.equal(planNotices(s,now)[0].page,'habits');assert.deepEqual(planNotices({...s,penaltyQuests:[{...q,done:true}]},now),[]);
 });
 test('Zagreb midnight includes daylight saving transitions',()=>{assert.equal(zagrebDay(Date.parse('2026-10-22T22:30:00Z')),'2026-10-23');assert.equal(zagrebDay(Date.parse('2026-10-26T22:30:00Z')),'2026-10-26')});
 test('iOS schedule is capped and prioritizes the next notices',()=>{
@@ -19,3 +19,8 @@ test('iOS schedule is capped and prioritizes the next notices',()=>{
 });
 test('Settings notification switch immediately suppresses timers',()=>{assert.deepEqual(planNotices({...base,settings:{notifications:false}},now),[]);assert.equal(planNotices({...base,settings:{notifications:true}},now).length,1);});
 test('paused system does not schedule reminders on paused day',()=>{assert.deepEqual(planNotices({...base,systemPausedDay:zagrebDay(now)},now),[]);});
+test('retired or optional penalties never schedule legacy compulsory reminders',()=>{
+ const penaltyQuests=['Weight Day','Extreme Training','Extra Training','Cold Shower'].map((name,i)=>({id:String(i),name,readyAt:now+60000}));
+ assert.deepEqual(planNotices({introComplete:true,penaltyQuests},now),[]);
+ assert.deepEqual(planNotices({introComplete:true,penaltyQuests:[{id:'expired',name:'Bathroom Duty',readyAt:now+60000,expired:true}]},now),[]);
+});
