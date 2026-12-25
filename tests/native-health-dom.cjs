@@ -4,6 +4,23 @@ const dom=new JSDOM('<html><body></body></html>',{url:'http://localhost:3000',ru
 const w=dom.window;const response={data:{session:null},error:null};const chain=new Proxy(()=>{}, {get:(_,k)=>k==='then'?r=>Promise.resolve({data:[],error:null}).then(r):()=>chain,apply:()=>chain});const client={from:()=>chain,auth:{getSession:async()=>response,getUser:async()=>({data:{user:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};
 w.require=id=>id==='./native/bridge'?{nativeIOS:()=>true,nativePlatform:()=>true,installNativeFeatures:()=>()=>{}}:id==='react/jsx-runtime'?{jsx:(type,props)=>typeof type==='function'?type(props):null,jsxs:(type,props)=>typeof type==='function'?type(props):null}:id==='./lib/legal-content.json'?{default:JSON.parse(fs.readFileSync('app/lib/legal-content.json','utf8'))}:id==='../package.json'?{default:JSON.parse(fs.readFileSync('package.json','utf8'))}:id==='react'?{useEffect:fn=>effects.push(fn),useState:()=>[null,()=>{}]}:{supabase:client};w.exports={};w.process={env:{}};w.eval(ts.transpileModule(fs.readFileSync('app/page.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX}}).outputText);w.exports.default();
 (async()=>{for(const fn of effects)fn();await new Promise(r=>setTimeout(r,2200));let gps=0;Object.defineProperty(w.navigator,'geolocation',{value:{watchPosition(){gps++;return 1},clearWatch(){}}});w.eval("window.__blAuthReady=true;localStorage.questPlayerAccepted='1';state.introComplete=true;state.introStep=8;state.systemStartDay=null;state.startRightAway=true;state.level=12;state.xp=0;state.dailyXP=0;state.stats={STR:0,INT:0,EGO:0,AURA:0};state.checks={};state.questTimers={};renderGym();");
+// Paid iOS downloads must never require the legacy level-3 web checkout.
+assert(w.__blNativeIOS);
+assert(!w.document.getElementById('levelPaywallOverlay'));
+w.eval("state.level=3;state.xp=0;state.dailyXP=0;state.levelPaymentUnlocked=false;state.levelLoginUnlocked=true;state.isPremium=false;state.role='player';state.systemPausedDay=null;");
+const originalFetch=w.fetch;let checkoutRequests=0;
+w.fetch=async(...args)=>{if(String(args[0]).includes('/api/create-checkout-session'))checkoutRequests++;return originalFetch(...args);};
+w.showLevelPaywall();await w.payLevelGate();
+assert.equal(checkoutRequests,0);assert.equal(w.eval('state.isPremium'),false);
+w.fetch=originalFetch;
+w.eval('state.levelPaymentUnlocked=false;addXP(1)');
+assert.equal(w.eval('state.xp'),1);
+// The same unpaid state still follows the pre-existing web XP gate.
+w.__blNativeIOS=false;
+w.eval('state.levelPaymentUnlocked=false;addXP(1)');
+assert.equal(w.eval('state.xp'),1);
+w.__blNativeIOS=true;
+w.eval('state.level=12;state.xp=0;state.dailyXP=0;state.levelPaymentUnlocked=true;renderGym()');
 assert(w.__blNativeIOS);assert(!w.document.getElementById('bl-dev'));assert(w.document.getElementById('gymCardioRows').textContent.includes('CONNECT APPLE HEALTH'));assert(w.document.getElementById('gymCardioRows').textContent.includes('ENABLE ALERTS'));w.__beyondRunStart();assert.equal(gps,0);
 const day=new w.Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Zagreb',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const sample=meters=>({day,meters,available:true});w.__beyondApplyHealthDistance(sample(8000));assert.match(w.document.getElementById('runDistanceText').textContent,/8.00/);assert.equal(w.eval('state.xp'),0);
 // The latest cardio design stores Health totals without automatically granting XP.
@@ -31,4 +48,4 @@ const dismiss=form=>form.closest('.bl-settings-form').remove();
 let form=act('bug');form.querySelector('textarea').value='Mock issue';await send(form);assert.equal(submitted[0][0],'submit_player_feedback');assert.equal(submitted[0][1].p_message,'Mock issue');assert.match(form.textContent,/has been submitted/);dismiss(form);
 form=act('password');const pass=form.querySelectorAll('input');pass[0].value='old-password';pass[1].value=pass[2].value='new-password';await send(form);assert.equal(submitted[1][0],'updateUser');assert.match(form.textContent,/Password updated/);dismiss(form);
 form=act('delete');const fields=form.querySelectorAll('input');fields[0].value='old-password';fields[1].value='NO';await send(form);assert.equal(submitted.length,2);fields[1].value='DELETE';await send(form);assert.equal(submitted[2][0],'delete-account');assert.match(form.textContent,/Mock deletion refused/);assert.equal(w.__blAuthReady,true);assert.equal(w.__blAuthHydrating,false);dismiss(form);
-assert.equal(errors.length,0,errors.join('; '));console.log('PASS native Health totals, no web GPS/DEV, stale-day rejection, settings placement, locked/unlocked theme, both colors, units, sound, animations, notifications, haptics, persisted preferences, unchanged XP, mock feedback/password, and deletion confirmation/failure');dom.window.close();})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});
+assert.equal(errors.length,0,errors.join('; '));console.log('PASS paid iOS XP and no checkout, unchanged web XP gate, native Health totals, no web GPS/DEV, stale-day rejection, settings placement, locked/unlocked theme, both colors, units, sound, animations, notifications, haptics, persisted preferences, unchanged XP, mock feedback/password, and deletion confirmation/failure');dom.window.close();})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});
