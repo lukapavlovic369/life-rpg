@@ -90,4 +90,69 @@ tlFinish();assert.equal(w.eval('state.xp'),300);assert.equal(w.eval('state.taskL
 w.eval("state.taskList=Array.from({length:20},(_,i)=>({id:'tl-limit-'+i,title:'Limit '+i,repeatDaily:false,completedDay:null,priority:'normal',description:''}));render()");
 assert(tlAdd().disabled);
 console.log('PASS Task List: create, edit, complete, 250 XP cap, persistence, no duplicate rewards after deletion, daily repeat, active task limit');
+// Regression tests for repeated expired-job notices, startup races and accumulated legacy wrappers.
+const yesterday=new w.Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Zagreb',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-86400000));
+const serverState=JSON.parse(w.localStorage.questAppV1);
+Object.assign(serverState,{lastDay:yesterday,level:1,xp:500,dailyXP:0,negativeDebt:0,jobPaths:['creator'],jobPathUnlocks:{creator:4},jobDays:{},jobTaskUnlockDays:{},jobDeadline:{day:yesterday,pending:{'side-1':150,'side-3':200}},liveStreamWindow:null,penaltyQuests:[],calendarDays:{},weeklyHistory:[],pendingDailyPenalty:false,systemStartDay:null,systemPausedDay:null,introComplete:true,introStep:8});
+let authOwner={id:'stability-user',email:'stability@example.invalid'};
+let cloudProfile={id:authOwner.id,username:'stability',level:1,xp:500,stats:serverState.stats,profile_state:serverState,updated_at:'2026-01-01T10:00:00.000Z'};
+let profileReads=0;
+const originalFrom=client.from;
+client.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>{profileReads++;return {data:cloudProfile,error:null}},upsert:async()=>({error:null}),then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)}});
+w.__beyondGetAuthSession=async()=>({user:authOwner});
+w.__blAuthUserId=authOwner.id;w.__blAuthReady=true;w.__blAuthHydrating=true;w.localStorage.beyondProfileOwner=authOwner.id;
+w.localStorage.removeItem('beyondLastProfileBackup');w.localStorage.removeItem('blProgressCheckpointV1');
+const loaded=await Promise.all([w.__beyondLoadProgress(),w.__beyondLoadProgress()]);
+assert(loaded[0]&&loaded[1]);
+assert.equal(profileReads,1);
+assert.equal(w.eval('state.lastDay'),day);
+assert.equal(w.eval('state.xp'),100); // Exactly one 350 XP job loss and one 50 XP quota loss.
+assert.equal(w.eval('state.jobDays["'+yesterday+'"]["side-1"]'),'FAILED');
+assert.equal(w.eval('state.jobDays["'+yesterday+'"]["side-3"]'),'FAILED');
+for(let i=0;i<5;i++)await w.__beyondLoadProgress();
+assert.equal(profileReads,1);assert.equal(w.eval('state.xp'),100);
+assert.equal(JSON.parse(w.localStorage.questAppV1).xp,100);
+w.dispatchEvent(new w.Event('focus'));
+assert.equal(w.eval('state.pendingDailyPenalty'),false);
+const penaltyCount=w.eval('state.penaltyQuests.length');
+w.dispatchEvent(new w.Event('focus'));w.dispatchEvent(new w.Event('focus'));
+assert.equal(w.eval('state.penaltyQuests.length'),penaltyCount);
+// Restored same-day job history prevents stale Live Stream windows from charging XP again.
+w.eval("state.liveStreamWindow={day:'"+yesterday+"',endAt:Date.now()-1,xp:200};state.jobDays['"+yesterday+"']['side-2']='FAILED';state.xp=100;renderWork()");
+assert.equal(w.eval('state.xp'),100);
+assert.equal(w.eval('state.liveStreamWindow.status'),'FAILED');
+// A verified owner's newer local backup is protected from an older remote day after reopening.
+authOwner={id:'stability-second-user',email:'second@example.invalid'};
+w.__blAuthUserId=authOwner.id;w.localStorage.beyondProfileOwner=authOwner.id;
+const savedLocal=JSON.parse(w.localStorage.questAppV1);savedLocal.xp=321;savedLocal.lastDay=day;
+w.localStorage.beyondLastProfileBackup=JSON.stringify({owner:authOwner.id,state:JSON.stringify(savedLocal)});
+cloudProfile={...cloudProfile,id:authOwner.id,username:'second',xp:500};
+await w.__beyondLoadProgress();
+assert.equal(w.eval('state.xp'),321);assert.equal(w.eval('state.lastDay'),day);
+w.__blAuthHydrating=false;
+client.from=originalFrom;
+// Generic floor warning only when actually reaching the floor, not each debit at 0.
+w.eval("window.__stabilityNotices=[];window.__stabilityRealNotice=showSystemMessage;showSystemMessage=window.showSystemMessage=function(type,main){window.__stabilityNotices.push(main)};state.level=1;state.xp=0;state.xpFloorNoticeDay=null;addXP(-350);addXP(-50);addXP(-1)");
+assert.equal(w.__stabilityNotices.filter(m=>m==='XP FLOOR REACHED').length,0);
+w.eval("state.xp=20;addXP(-50);addXP(-50);state.xp=10;addXP(-50)");
+assert.equal(w.__stabilityNotices.filter(m=>m==='XP FLOOR REACHED').length,1);
+w.eval("showSystemMessage=window.showSystemMessage=window.__stabilityRealNotice");
+// No wrapper accumulation after the legacy installers run several more times.
+await new Promise(r=>setTimeout(r,1500));
+const wrappers=[w.save,w.addXP,w.toggleQuest,w.startQuestTimer];
+await new Promise(r=>setTimeout(r,2800));
+assert.deepEqual([w.save,w.addXP,w.toggleQuest,w.startQuestTimer],wrappers);
+w.eval("state.level=1;state.xp=0;state.dailyXP=0;state.systemPausedDay=null;delete state.checks['h-stability']");
+const testCheck=w.document.createElement('input');testCheck.type='checkbox';testCheck.checked=true;
+w.toggleQuest('h-stability',20,testCheck);
+assert.equal(w.eval('state.xp'),20);
+w.toggleQuest('h-stability',20,testCheck);
+assert.equal(w.eval('state.xp'),20);
+w.toggleQuest('hc-stability',30,testCheck);
+assert.equal(w.eval('state.xp'),50);
+w.eval("state.systemPausedDay=today");
+w.toggleQuest('h-stability-paused',20,testCheck);
+assert.equal(w.eval("!!state.checks['h-stability-paused']"),false);
+assert.equal(w.eval('state.xp'),50);
+console.log('PASS stability: one hydration/expiration, exactly-once quota, local backup recovery, Live Stream replay, floor warning suppression, stable legacy wrappers, canonical hygiene/chores XP and pause guard');
 assert.equal(errors.length,0,errors.join('; '));console.log('PASS paid iOS XP and no checkout, unchanged web XP gate, native Health totals, no web GPS/DEV, stale-day rejection, settings placement, locked/unlocked theme, both colors, units, sound, animations, notifications, haptics, persisted preferences, unchanged XP, mock feedback/password, and deletion confirmation/failure');dom.window.close();})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});
