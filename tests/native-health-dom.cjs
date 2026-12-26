@@ -87,7 +87,26 @@ w.document.querySelector('#tlEntries [data-tl-action="edit"]').click();
 const tf=w.document.querySelector('#tlEditor form');tf.elements.namedItem('title').value='Daily vlog';tf.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
 if(w.document.getElementById('tlEditor'))w.document.getElementById('tlEditor').remove();
 assert.equal(w.eval('state.taskList[0].title'),'Daily vlog');
-for(let i=0;i<6;i++)tlFinish();
+// Real browser checkboxes have a nonzero rectangle. The legacy body-level
+// SVG used to remain at that position after the completed task row was removed.
+const finishWithRealRect=()=>{
+ const el=w.document.querySelector('#tlEntries .tl-check:not(:disabled)');
+ el.getBoundingClientRect=()=>({left:75,top:540,width:28,height:28,right:103,bottom:568});
+ el.click();
+ assert.equal(el.isConnected,false,'completed task moves out of active rows');
+ assert.equal(w.document.querySelectorAll('body > svg.beyond-check-draw-v10').length,0,'no floating checkmark from the removed Task List row');
+};
+finishWithRealRect();
+assert.equal(w.document.querySelector('#tlEntries .tl-check:checked:disabled').dataset.blCheckImage,'1','completed task retains its inline checkmark');
+assert(w.document.querySelector('#task-list').classList.contains('active'));
+finishWithRealRect();
+w.showPage('leaderboard');
+assert.equal(w.document.querySelectorAll('body > svg.beyond-check-draw-v10').length,0,'no checkmark leaking onto leaderboard');
+w.showPage('task-list');
+await new Promise(r=>setTimeout(r,40));
+assert.equal(w.document.querySelectorAll('#tlEntries .tl-check:checked:disabled').length,2);
+for(let i=0;i<4;i++)tlFinish();
+console.log('PASS Task List: checked animation stays with the task; no body-level ghost on current page or leaderboard');
 assert.equal(w.eval('state.xp'),250);assert.equal(w.eval('state.dailyXP'),250);
 assert.equal(w.eval('state.taskListRewardCount'),5);
 assert.equal(w.document.getElementById('tlCount').textContent,'6 / 6');
